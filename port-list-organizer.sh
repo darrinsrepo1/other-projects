@@ -58,6 +58,17 @@ add_to_array() {
     done
 }
 
+### Check Duplicates ###
+check_duplicates() {
+  # Store the output in a new array called duplicate_array
+  readarray -t duplicate_array < <(printf "%s\n" "${combined_port_array[@]}" | sort -n | uniq -d)
+  if (( ${#duplicate_array[@]} > 0 )); then
+   echo "DUPLICATES FOUND!!! Review duplicates below."
+   # Print ports line by line, sort numerically, and extract unique values
+   combined_unique_array=( $(printf "%s\n" "${combined_port_array[@]}" | sort -nu) )
+  fi
+}
+
 ### Range Creating Function ###
 create_range() {
   # Elements initialization
@@ -91,18 +102,24 @@ create_range() {
 }
 
 ### Run Functions
-expand_config_ports
-add_to_array "$add_list"
-# Sort Array
-mapfile -t sorted_combined_array < <(printf "%s\n" "${combined_port_array[@]}" | sort -n)
-create_range
+expand_config_ports        # Converts ranges into individual port numbers
+add_to_array "$add_list"   # Adds the new port list to the original list
+check_duplicates           # Identify dupicates and add them to their own array
+mapfile -t sorted_combined_array < <(printf "%s\n" "${combined_unique_array[@]}" | sort -n)    # Sort array
+create_range               # Collapse the final port list down to make it more readable
 
 #### Verify Outputs
+echo "====================================="
 echo "Original Port List: $original_port_string"
+echo "====================================="
 echo "Ports to Add: $add_list"
-#echo "Total items: ${#config_port_list[@]}"
-#echo "All items expanded: ${config_port_list[@]}"
-# View the final added array elements
-#echo "Combined Port Array elements: ${combined_port_array[@]}"
-#echo "Sorted Combined Port Array: ${sorted_combined_array[@]}"
-echo "Final Combined Sorted Ranges calculated: ${combined_port_ranges[*]}"
+echo "====================================="
+echo "Duplicate Ports: ${duplicate_array[*]}"
+echo "====================================="
+echo "Final Port List: ${combined_port_ranges[*]}"
+
+#echo "Total items: ${#config_port_list[@]}"                     # For Troubleshooting
+#echo "All items expanded: ${config_port_list[@]}"               # For Troubleshooting
+# View the final added array elements                            # For Troubleshooting
+#echo "Combined Port Array elements: ${combined_port_array[@]}"  # For Troubleshooting
+#echo "Sorted Combined Port Array: ${sorted_combined_array[@]}"  # For Troubleshooting
